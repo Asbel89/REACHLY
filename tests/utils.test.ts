@@ -20,6 +20,27 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath("javascript:alert(1)")).toBe("/dashboard");
     expect(safeRedirectPath(null)).toBe("/dashboard");
   });
+
+  it("blocks backslash and control-character open-redirect bypasses", () => {
+    // WHATWG URL normalizes `\` to `/`, turning `/\evil.com` into `//evil.com`.
+    expect(safeRedirectPath("/\\evil.com")).toBe("/dashboard");
+    expect(safeRedirectPath("/\\evil.com/login")).toBe("/dashboard");
+    expect(safeRedirectPath("/\\\\evil.com")).toBe("/dashboard");
+    expect(safeRedirectPath("/\\\\evil.com")).toBe("/dashboard");
+    expect(safeRedirectPath("/dashboard\\@evil.com")).toBe("/dashboard");
+    // A lone newline is stripped by the URL parser; `/evil.com` is still an internal path.
+    expect(safeRedirectPath("/\nevil.com")).toBe("/evil.com");
+    // ...but newline + protocol-relative `//` becomes external -> rejected.
+    expect(safeRedirectPath("/\n//evil.com")).toBe("/dashboard");
+    expect(safeRedirectPath("/\t//evil.com")).toBe("/dashboard");
+    expect(safeRedirectPath("/\t//evil.com")).toBe("/dashboard");
+    expect(safeRedirectPath(" \\evil.com")).toBe("/dashboard");
+    expect(safeRedirectPath("/evil.com")).toBe("/evil.com"); // internal path, still safe
+  });
+
+  it("preserves query and hash on safe internal paths", () => {
+    expect(safeRedirectPath("/dashboard?x=1#y")).toBe("/dashboard?x=1#y");
+  });
 });
 
 describe("display helpers", () => {

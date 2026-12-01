@@ -27,9 +27,10 @@ export async function GET(
     return new NextResponse("Not found", { status: 404 });
   }
 
+  // Force download (Content-Disposition: attachment); never render inline.
   const { data, error } = await supabase.storage
     .from(RESUME_BUCKET)
-    .createSignedUrl(resume.storage_path, 60 * 10);
+    .createSignedUrl(resume.storage_path, 60 * 10, { download: true });
 
   if (error || !data?.signedUrl) {
     return new NextResponse("Not found", { status: 404 });

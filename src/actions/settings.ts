@@ -86,6 +86,9 @@ export async function changePasswordAction(formData: FormData): Promise<Settings
     return { error: t("auth.genericError") };
   }
 
+  // Sensitive operation: revoke other sessions, keep this one.
+  await supabase.auth.signOut({ scope: "others" }).catch(() => {});
+
   return { success: true };
 }
 

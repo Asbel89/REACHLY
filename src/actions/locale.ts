@@ -16,6 +16,7 @@ export async function setLocaleAction(locale: string) {
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
     httpOnly: false,
+    secure: process.env.NODE_ENV === "production",
   });
 
   if (getSupabaseConfig().configured) {

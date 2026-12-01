@@ -186,6 +186,9 @@ export async function updatePasswordAction(formData: FormData): Promise<AuthActi
       return { error: t("auth.genericError") };
     }
 
+    // Sensitive account recovery: revoke other sessions, keep this one.
+    await supabase.auth.signOut({ scope: "others" }).catch(() => {});
+
     return { success: t("auth.passwordUpdated") };
   } catch {
     return { error: t("auth.genericError") };

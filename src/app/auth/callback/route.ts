@@ -25,9 +25,10 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    if (tokenHash && type) {
+    const OTP_TYPES = ["signup", "recovery", "email", "email_change", "invite", "magiclink"] as const;
+    if (tokenHash && type && (OTP_TYPES as readonly string[]).includes(type)) {
       const { error } = await supabase.auth.verifyOtp({
-        type: type as "signup" | "recovery" | "email" | "email_change" | "invite" | "magiclink",
+        type: type as (typeof OTP_TYPES)[number],
         token_hash: tokenHash,
       });
       if (!error) {

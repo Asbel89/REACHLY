@@ -13,6 +13,7 @@ import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeRedirectPath } from "@/lib/utils";
 import type { NotificationRecord } from "@/types/db";
 
 export default async function NotificationsPage() {
@@ -91,7 +92,7 @@ export default async function NotificationsPage() {
                     <div className="flex shrink-0 flex-wrap items-center gap-2">
                       {notification.link && (
                         <Link
-                          href={notification.link}
+                          href={safeRedirectPath(notification.link, "/dashboard")}
                           className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700"
                         >
                           {t("notifications.viewApplication")}
