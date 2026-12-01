@@ -70,10 +70,11 @@ Fill in:
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Public URL, e.g. `http://localhost:3000` (no trailing slash) |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project Settings → API → Project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Project Settings → API → anon/public key |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase Project Settings → API → publishable key (recommended) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Legacy alternative: Supabase Project Settings → API → anon/public key |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Address shown on the Contact page (replace the placeholder) |
 
-Never commit `.env.local`. Only the Supabase anon key belongs in the browser.
+Never commit `.env.local`. Only the Supabase publishable (or legacy anon) key belongs in the browser.
 
 ### 4. Create the database
 

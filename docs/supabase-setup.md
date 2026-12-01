@@ -5,17 +5,17 @@ This guide walks through a fresh Supabase project for Reachly: database schema, 
 ## 1. Create the project
 
 1. Create a project at <https://supabase.com/dashboard>.
-2. Copy the **Project URL** and **anon/public key** from **Project Settings → API**.
+2. Copy the **Project URL** and the **publishable key** (or the legacy **anon/public key**) from **Project Settings → API**.
 3. Create `.env.local` from `.env.example` and fill in:
 
 ```env
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
 NEXT_PUBLIC_CONTACT_EMAIL=<your real contact address>
 ```
 
-Use the anon key only. The service role key is not required by the app and must never be exposed to the browser.
+Use the publishable key (or the legacy anon key via `NEXT_PUBLIC_SUPABASE_ANON_KEY`) only. The service role key is not required by the app and must never be exposed to the browser.
 
 ## 2. Apply the migration
 
