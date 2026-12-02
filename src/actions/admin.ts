@@ -118,6 +118,17 @@ export async function createApplicationAction(
   const consent = await getActiveConsent(supabase, data.candidateId);
   if (!consent) return { error: t("errors.noConsent") };
 
+  // Plan selection first (REACHLY plans & packages). One-time package; not payment.
+  const { data: subscription } = await supabase
+    .from("candidate_subscriptions")
+    .select("plan_id, status")
+    .eq("candidate_id", data.candidateId)
+    .in("status", ["awaiting_activation", "active"])
+    .order("selected_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!subscription) return { error: "Candidate must select a plan first." };
+
   let resumeId: string | null = null;
   if (data.resumeId) {
     const { data: resume } = await supabase
@@ -171,6 +182,7 @@ export async function createApplicationAction(
     new_status: "pending_review",
     description: dict.applications.historyCreated,
     created_by: user.id,
+    administrator_id: user.id,
   });
   if (historyError) console.error("[admin] history insert failed", historyError.message);
 
@@ -193,6 +205,16 @@ export async function createApplicationAction(
     });
     if (noteError) console.error("[admin] internal note insert failed", noteError.message);
   }
+
+  // Administrative audit log.
+  await supabase.rpc("admin_record_audit", {
+    p_action: "create_application",
+    p_entity_type: "applications",
+    p_entity_id: applicationId,
+    p_previous_values: null,
+    p_new_values: { candidate_id: data.candidateId, status: "pending_review" },
+    p_reason: null,
+  });
 
   revalidatePath("/admin");
   revalidatePath("/admin/applications");
@@ -281,6 +303,9 @@ export async function updateApplicationStatusAction(
 
   if (updateError) {
     console.error("[admin] status update failed", updateError.message);
+    if (updateError.message.includes("quota_exceeded")) {
+      return { error: "Application quota exceeded for this plan." };
+    }
     return { error: t("errors.dbError") };
   }
   if (!updated) {
@@ -300,9 +325,21 @@ export async function updateApplicationStatusAction(
     previous_status: currentStatus,
     new_status: nextStatus,
     description: rawDescription.trim() || dict.admin.historyDescriptionFallback,
+    notes: rawDescription.trim() || null,
     created_by: user.id,
+    administrator_id: user.id,
   });
   if (historyError) console.error("[admin] history insert failed", historyError.message);
+
+  // Administrative audit log (always record sensitive admin changes).
+  await supabase.rpc("admin_record_audit", {
+    p_action: "update_application_status",
+    p_entity_type: "applications",
+    p_entity_id: applicationId,
+    p_previous_values: { status: currentStatus },
+    p_new_values: { status: nextStatus, submitted_at: submittedAt },
+    p_reason: rawDescription.trim() || null,
+  });
 
   const title = tCandidate("notifications.statusChangedTitle", {
     company: application.company_name as string,
@@ -362,6 +399,15 @@ export async function addApplicationNoteAction(
     console.error("[admin] note insert failed", error.message);
     return { error: t("errors.dbError") };
   }
+
+  await supabase.rpc("admin_record_audit", {
+    p_action: "add_application_note",
+    p_entity_type: "application_notes",
+    p_entity_id: applicationId,
+    p_previous_values: null,
+    p_new_values: { note_length: note.length },
+    p_reason: null,
+  });
 
   revalidatePath(`/admin/applications/${applicationId}`);
   return { success: true };

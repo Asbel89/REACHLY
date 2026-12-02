@@ -1,4 +1,4 @@
--- Reachly security hardening (Fase 3 / CVORA §6,§11)
+﻿-- Reachly security hardening (Fase 3 / REACHLY Â§6,Â§11)
 -- ---------------------------------------------------------------------------
 -- ADDITIVE, NON-DESTRUCTIVE. Safe to apply on top of 0001_init.sql.
 -- - Does NOT modify or drop existing tables, policies, grants, data or functions.
@@ -80,3 +80,4 @@ $$;
 
 revoke all on function public.record_audit_event(text, text, text, text, jsonb, text) from public;
 grant execute on function public.record_audit_event(text, text, text, text, jsonb, text) to authenticated;
+

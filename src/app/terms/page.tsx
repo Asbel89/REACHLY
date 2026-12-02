@@ -36,6 +36,13 @@ export default async function TermsPage() {
                 <p>{section.body}</p>
               </section>
             ))}
+            {/* Human-reviewed service + plan notice */}
+            <section>
+              <h2>Every application is reviewed by a real person.</h2>
+              <p>
+                At REACHLY, applications are not sent blindly or through automated mass submissions. Each application is manually reviewed by our team before being submitted to real recruiters and companies. We focus on matching your professional profile with relevant job opportunities. Purchasing a plan does not guarantee job offers, interviews or responses from employers. The number of applications included in your plan represents the maximum number of applications we will prepare and submit, subject to your profile, suitability and available opportunities. Plans are one-time packages, not recurring subscriptions; payment is not active until legal and payment requirements are satisfied.
+              </p>
+            </section>
           </div>
         </div>
       </main>

@@ -2,6 +2,7 @@
 
 import { Briefcase, Check, CheckCircle2, ClipboardCheck, FileText, SlidersHorizontal, UserRound } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
@@ -33,6 +34,7 @@ import type {
 
 export function OnboardingWizard({ initial }: { initial: OnboardingInitialData }) {
   const { t } = useI18n();
+  const router = useRouter();
   const form = useForm<OnboardingFormValues>({ defaultValues: initial.formValues });
   const [step, setStep] = useState<OnboardingStep>(1);
   const [maxStep, setMaxStep] = useState<OnboardingStep>(initial.isEdit ? 5 : 1);
@@ -146,6 +148,8 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitialData }
         return;
       }
       setCompleted(true);
+      // STEP 3 — after completing the professional profile, go to plan selection.
+      if (!initial.isEdit) router.push("/pricing");
     });
   }
 
@@ -162,7 +166,7 @@ export function OnboardingWizard({ initial }: { initial: OnboardingInitialData }
           {initial.isEdit ? t("onboarding.updatedBody") : t("onboarding.successBody")}
         </p>
         <Link
-          href={initial.isEdit ? "/dashboard/profile" : "/dashboard"}
+          href={initial.isEdit ? "/dashboard/profile" : "/pricing"}
           className={buttonVariants({ className: "mt-7" })}
         >
           {initial.isEdit ? t("onboarding.backToProfile") : t("onboarding.goToDashboard")}

@@ -118,8 +118,9 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
 
     if (error) {
       const message = error.message.toLowerCase();
+      // Anti account-enumeration: do not reveal whether the email is already registered.
       if (message.includes("already registered") || message.includes("already exists")) {
-        return { error: t("auth.emailInUse") };
+        return { success: t("auth.checkEmail", { email: parsed.data.email }), needsConfirmation: true };
       }
       if (message.includes("rate limit") || message.includes("too many")) {
         return { error: t("errors.rateLimited") };

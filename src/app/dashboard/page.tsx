@@ -253,6 +253,24 @@ export default async function DashboardOverviewPage() {
           {t("dashboard.manageConsent")}
         </Link>
       </div>
+
+      {/* My Plan */}
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-card">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-navy-900">My Plan</h2>
+          <Link href="/dashboard/plan" className="text-xs font-medium text-brand-600 hover:text-brand-700">View details</Link>
+        </div>
+        <p className="mt-1 text-sm text-slate-500">Your one-time package, job categories and application quota.</p>
+        <Link href="/dashboard/plan" className="mt-3 inline-flex text-xs font-medium text-brand-600 hover:text-brand-700">My Plan →</Link>
+      </section>
+
+      {/* Human-reviewed notice */}
+      <section className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
+        <h2 className="text-sm font-semibold text-navy-900">Every application is reviewed by a real person.</h2>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          At REACHLY, applications are not sent blindly or through automated mass submissions. Each application is manually reviewed by our team before being submitted to real recruiters and companies. Purchasing a plan does not guarantee job offers, interviews or responses from employers.
+        </p>
+      </section>
     </div>
   );
 }

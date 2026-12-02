@@ -29,7 +29,7 @@ export function truncate(value: string, max = 120): string {
 /**
  * Return a safe, rooted, same-origin redirect path, or `fallback`.
  *
- * Hardened against open-redirect bypasses (CVORA §8 / OWASP Unvalidated
+ * Hardened against open-redirect bypasses (REACHLY Â§8 / OWASP Unvalidated
  * Redirects & Forwards, ASVS V5.1.5 / V14.1):
  *  - must start with a single "/" (no scheme like `javascript:`/`https:`);
  *  - reject protocol-relative `//` and the backslash variant `/\`;
@@ -78,3 +78,4 @@ export function toDateInputValue(value: string | Date | null | undefined): strin
 export function todayInputValue(): string {
   return new Date().toISOString().slice(0, 10);
 }
+

@@ -1,4 +1,4 @@
-import type { NextConfig } from "next";
+﻿import type { NextConfig } from "next";
 
 /**
  * Build a Content-Security-Policy that allows the app itself plus the Supabase
@@ -34,7 +34,7 @@ function buildCsp(): string {
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'none'",
-    "form-action 'self'",
+    "form-action 'self' https://buy.stripe.com https://checkout.stripe.com",
     `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
@@ -85,3 +85,5 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+

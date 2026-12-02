@@ -1,13 +1,13 @@
-# SECURITY_POLICIES.md — Reachly
+﻿# SECURITY_POLICIES.md â€” Reachly
 
-> **Fase 9 (CVORA §15).** Políticas + como configurar/manter. Não declara compliance. `SECURITY_AUDIT.md` / `SECURITY_ARCHITECTURE.md`. 
+> **Fase 9 (REACHLY Â§15).** PolÃ­ticas + como configurar/manter. NÃ£o declara compliance. `SECURITY_AUDIT.md` / `SECURITY_ARCHITECTURE.md`. 
 
 ## 1. Password & authentication
-- Supabase Auth; **não** armazenar/logar senhas; min8 app (recomendado ≥12 + common-list); max72; email verification; `lower().trim()`; genérico login; genérico forgot; rate limit; `signOut`; revogar outras sessões; reauth sensível; **MFA admin**; `safeRedirectPath`. 
+- Supabase Auth; **nÃ£o** armazenar/logar senhas; min8 app (recomendado â‰¥12 + common-list); max72; email verification; `lower().trim()`; genÃ©rico login; genÃ©rico forgot; rate limit; `signOut`; revogar outras sessÃµes; reauth sensÃ­vel; **MFA admin**; `safeRedirectPath`. 
 - **Configurar no Supabase Auth:** Site URL; Redirect URLs allowlist (`/auth/callback`, `/update-password`, ...); `mailer_autoconfirm=false`; password policy; rate limits; session timeouts; MFA (TOTP); email templates; SMTP. 
 
 ## 2. Authorization / RBAC
-`user_roles` admin só service_role/SQL; `is_admin()`; `requireAdmin`; `aal2` recomendado; RLS; `with check`; não self-admin. 
+`user_roles` admin sÃ³ service_role/SQL; `is_admin()`; `requireAdmin`; `aal2` recomendado; RLS; `with check`; nÃ£o self-admin. 
 
 ## 3. Session & cookies
 `@supabase/ssr`; `SameSite=Lax`; `Secure` prod; `httpOnly` ressalva; `path=/`; maxAge; HSTS; HTTPS; refresh; `signOut`; `reachly_locale` non-sensitive `secure`. 
@@ -54,3 +54,4 @@ privacy by design; legal basis; consent; purpose; minimization; retention; `DATA
 - Re-apply `0002`. Review policies. 
 
 *OWASP ASVS 5.0 / Top10 / API Top10.* 
+
