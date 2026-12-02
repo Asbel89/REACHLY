@@ -125,6 +125,7 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
       if (message.includes("rate limit") || message.includes("too many")) {
         return { error: t("errors.rateLimited") };
       }
+      console.error("[auth] register failed", error.message);
       return { error: t("auth.genericError") };
     }
 
