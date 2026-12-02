@@ -20,6 +20,7 @@ import Link from "next/link";
 
 import { MarketingFooter } from "@/components/marketing/footer";
 import { MarketingHeader } from "@/components/marketing/header";
+import { ReachlyFilm } from "@/components/marketing/reachly-film";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getI18n } from "@/lib/i18n/server";
@@ -153,14 +154,7 @@ export default async function HomePage() {
             </ol>
 
             <div className="mt-8 aspect-video overflow-hidden rounded-2xl border border-slate-200 bg-navy-900 shadow-card">
-              <video
-                aria-label="REACHLY FILM"
-                className="h-full w-full"
-                controls
-                playsInline
-                preload="metadata"
-                src="/como%20funciona/REACHLY%20FILM.mp4"
-              />
+              <ReachlyFilm />
             </div>
           </div>
         </section>
