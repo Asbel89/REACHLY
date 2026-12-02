@@ -74,6 +74,95 @@ function candidateDictionary(locale: string) {
   return { dict, t: createTranslator(dict) };
 }
 
+function optionalProfile(value: FormDataEntryValue | null): string | null {
+  if (value == null) return null;
+  const trimmed = String(value).trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+const PROFILE_STATUSES = new Set(["draft", "submitted"]);
+const ENGLISH_LEVELS = new Set(["beginner", "elementary", "intermediate", "advanced", "fluent"]);
+const WORK_AUTHORIZATIONS = new Set(["eu_citizen", "stamp_1", "stamp_1g", "stamp_2", "stamp_4", "other"]);
+const AVAILABILITIES = new Set(["immediately", "within_1_week", "within_2_weeks", "other"]);
+const LOCALES = new Set(["pt", "en"]);
+
+/** Admin updates any editable field on a user's profile. */
+export async function adminUpdateUserProfileAction(
+  formData: FormData,
+): Promise<AdminActionResult> {
+  const context = await adminContext();
+  if ("error" in context) return { error: context.error };
+
+  const { user, supabase, t } = context;
+  const candidateId = String(formData.get("candidateId") ?? "").trim();
+  if (!candidateId) return { error: t("errors.notFound") };
+
+  const profileStatus = String(formData.get("profile_status") ?? "draft");
+  const englishLevel = optionalProfile(formData.get("english_level"));
+  const workAuthorization = optionalProfile(formData.get("work_authorization"));
+  const availability = optionalProfile(formData.get("availability"));
+  const locale = String(formData.get("locale") ?? "pt");
+
+  if (!PROFILE_STATUSES.has(profileStatus)) return { error: t("errors.generic") };
+  if (englishLevel !== null && !ENGLISH_LEVELS.has(englishLevel)) return { error: t("errors.generic") };
+  if (workAuthorization !== null && !WORK_AUTHORIZATIONS.has(workAuthorization)) return { error: t("errors.generic") };
+  if (availability !== null && !AVAILABILITIES.has(availability)) return { error: t("errors.generic") };
+  if (!LOCALES.has(locale)) return { error: t("errors.generic") };
+
+  const { data: prev, error: lookupError } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", candidateId)
+    .maybeSingle();
+  if (lookupError) return { error: t("errors.dbError") };
+  if (!prev) return { error: t("errors.notFound") };
+
+  const update = {
+    full_name: String(formData.get("full_name") ?? "").trim(),
+    email: String(formData.get("email") ?? "").trim().toLowerCase(),
+    phone: optionalProfile(formData.get("phone")),
+    whatsapp: optionalProfile(formData.get("whatsapp")),
+    location: optionalProfile(formData.get("location")),
+    eircode: optionalProfile(formData.get("eircode")),
+    english_level: englishLevel,
+    work_authorization: workAuthorization,
+    availability,
+    locale,
+    profile_status: profileStatus,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (update.full_name.length === 0) return { error: t("validation.required") };
+
+  const { error } = await supabase.from("profiles").update(update).eq("id", candidateId);
+  if (error) {
+    console.error("[admin] profile update failed", error.message);
+    return { error: t("errors.dbError") };
+  }
+
+  await supabase.rpc("admin_record_audit", {
+    p_action: "update_user_profile",
+    p_entity_type: "profiles",
+    p_entity_id: candidateId,
+    p_previous_values: prev,
+    p_new_values: update,
+    p_reason: String(formData.get("reason") ?? "").trim() || `admin ${user.id} updated profile`,
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/profile");
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/candidates");
+  revalidatePath(`/admin/candidates/${candidateId}`);
+  revalidatePath("/dashboard", "layout");
+
+  return { success: true };
+}
+
+export async function adminUpdateUserProfileFormAction(formData: FormData): Promise<void> {
+  await adminUpdateUserProfileAction(formData);
+}
+
 export async function createApplicationAction(
   formData: FormData,
 ): Promise<AdminActionResult> {

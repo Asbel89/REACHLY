@@ -4,23 +4,13 @@ import { cn } from "@/lib/utils";
 
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 32 32"
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/icon-logo.jpg"
+      alt=""
       aria-hidden
-      className={cn("size-8", className)}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <rect width="32" height="32" rx="9" className="fill-navy-900" />
-      <path
-        d="M10 22 22 10M22 10h-8.5M22 10v8.5"
-        stroke="white"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="10.5" cy="21.5" r="1.6" className="fill-brand-400" />
-    </svg>
+      className={cn("size-8 shrink-0 rounded-md object-contain", className)}
+    />
   );
 }
 

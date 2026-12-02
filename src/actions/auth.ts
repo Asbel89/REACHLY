@@ -112,7 +112,7 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
       password: parsed.data.password,
       options: {
         data: { full_name: parsed.data.fullName },
-        emailRedirectTo: `${baseUrl}/auth/callback?next=/onboarding`,
+        emailRedirectTo: `${baseUrl}/auth/callback?next=/pricing`,
       },
     });
 
@@ -129,7 +129,7 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
     }
 
     if (data.session) {
-      redirect("/onboarding");
+      redirect("/pricing");
     }
 
     return {

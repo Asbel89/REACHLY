@@ -1,7 +1,7 @@
 ﻿import { Briefcase, CreditCard, Inbox, Package, Users } from "lucide-react";
 import Link from "next/link";
 
-import { adminAdjustQuotaFormAction, adminSetCandidatePlanFormAction, adminSetPackageStatusFormAction } from "@/actions/admin-plans";
+import { adminAdjustQuotaFormAction, adminSetApplicationsCompletedFormAction, adminSetCandidatePlanFormAction, adminSetPackageStatusByOsFormAction, adminSetPackageStatusFormAction } from "@/actions/admin-plans";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -15,9 +15,9 @@ import { getI18n } from "@/lib/i18n/server";
 import { getPlan, isPlanId, PLANS } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 
-interface SubRow { id: string; candidate_id: string; plan_id: string; status: string; selected_at: string; payment_status: string }
+interface SubRow { id: string; candidate_id: string; plan_id: string; status: string; selected_at: string; payment_status: string; applications_completed?: boolean }
 interface QuotaRow { candidate_id: string; total_allowed: number; total_submitted: number; total_remaining: number }
-interface ProfRow { id: string; full_name: string; email: string }
+interface ProfRow { id: string; full_name: string; email: string; os_number?: string | null }
 
 export default async function AdminPlansPage({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
   await requireAdmin();
@@ -27,8 +27,8 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
   const planFilter = params.plan && isPlanId(params.plan) ? params.plan : "";
 
   const [{ data: profiles }, { data: subs }, { data: quotas }, { data: apps }, { data: cats }] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, email").eq("profile_status", "submitted"),
-    supabase.from("candidate_subscriptions").select("id, candidate_id, plan_id, status, selected_at, payment_status").order("selected_at", { ascending: false }),
+    supabase.from("profiles").select("id, full_name, email, os_number").eq("profile_status", "submitted"),
+    supabase.from("candidate_subscriptions").select("id, candidate_id, plan_id, status, selected_at, payment_status, applications_completed").order("selected_at", { ascending: false }),
     supabase.from("application_quotas").select("candidate_id, total_allowed, total_submitted, total_remaining"),
     supabase.from("applications").select("user_id, status"),
     supabase.from("candidate_job_categories").select("candidate_id, category"),
@@ -110,7 +110,7 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
                     const selected = catsByCandidate.get(p.id) ?? [];
                     return (
                       <tr key={p.id} className="border-b border-slate-100 align-top last:border-0">
-                        <td className="px-4 py-3"><div className="font-medium text-navy-900">{p.full_name}</div><div className="text-xs text-slate-500">{p.email}</div></td>
+                        <td className="px-4 py-3"><div className="font-medium text-navy-900">{p.full_name}</div><div className="text-xs text-slate-500">{p.email}</div><div className="text-xs font-medium text-slate-700">OS #{p.os_number ?? "—"}</div></td>
                         <td className="px-4 py-3">{plan?.name ?? "—"}</td>
                         <td className="px-4 py-3 text-xs text-slate-600">{selected.length}/{plan?.maxJobCategories ?? 0}{selected.length ? `: ${selected.join(", ")}` : ""}</td>
                         <td className="px-4 py-3">{q?.total_allowed ?? plan?.maxApplications ?? 0}</td>
@@ -145,6 +145,26 @@ export default async function AdminPlansPage({ searchParams }: { searchParams: P
             <Input name="totalSubmitted" type="number" min={0} placeholder="total submitted (optional)" />
             <Input name="reason" placeholder="reason (required)" required />
             <Button type="submit">Adjust quota</Button>
+          </form>
+          <form action={adminSetApplicationsCompletedFormAction} className="grid gap-2 sm:grid-cols-4">
+            <Input name="candidateId" placeholder="candidate UUID (or use OS)" />
+            <Input name="osNumber" placeholder="OS number" />
+            <Select name="applicationsCompleted" required defaultValue="true">
+              <option value="true">applications_completed = true</option>
+              <option value="false">applications_completed = false</option>
+            </Select>
+            <Button type="submit">Marcar quantidade comprada enviada</Button>
+          </form>
+          <form action={adminSetPackageStatusByOsFormAction} className="grid gap-2 sm:grid-cols-4">
+            <Input name="osNumber" placeholder="OS number, e.g. 04211611 or OS #04211611" required />
+            <Select name="status" required defaultValue="active">
+              <option value="active">active</option><option value="suspended">suspended</option><option value="cancelled">cancelled</option><option value="expired">expired</option><option value="awaiting_activation">awaiting_activation</option>
+            </Select>
+            <Select name="payment_status">
+              <option value="">payment unchanged</option><option value="not_required">not_required</option><option value="pending">pending</option><option value="paid">paid</option><option value="failed">failed</option><option value="refunded">refunded</option>
+            </Select>
+            <Button type="submit">Set status by OS</Button>
+            <Input name="reason" placeholder="reason" className="sm:col-span-4" />
           </form>
           <form action={adminSetPackageStatusFormAction} className="grid gap-2 sm:grid-cols-4">
             <Input name="subscriptionId" placeholder="subscription UUID" required />

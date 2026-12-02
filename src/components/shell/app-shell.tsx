@@ -3,12 +3,14 @@
 import {
   ArrowLeft,
   Bell,
+  BellRing,
   Briefcase,
   Building2,
   FileText,
   LayoutDashboard,
   LogOut,
   Menu,
+  Package,
   Settings,
   UserRound,
   Users,
@@ -24,6 +26,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { Logo } from "@/components/ui/logo";
+import { AdminNav } from "@/components/shell/admin-nav";
 import { cn } from "@/lib/utils";
 
 type ShellVariant = "candidate" | "admin";
@@ -73,13 +76,17 @@ export function AppShell({
             icon: LayoutDashboard,
             exact: true,
           },
+          { href: "/admin/profile", label: "Admin profile", icon: UserRound },
           { href: "/admin/candidates", label: t("admin.nav.candidates"), icon: Users },
           {
             href: "/admin/applications",
             label: t("admin.nav.applications"),
             icon: Briefcase,
           },
+          { href: "/admin/application-file", label: "Arquivo candidaturas", icon: FileText },
           { href: "/admin/recruiters", label: t("admin.nav.recruiters"), icon: Building2 },
+          { href: "/admin/plans", label: t("admin.nav.plans"), icon: Package },
+          { href: "/admin/updates", label: t("admin.nav.updates"), icon: BellRing },
           { href: "/admin/settings", label: t("admin.nav.settings"), icon: Settings },
         ]
       : [
@@ -134,7 +141,8 @@ export function AppShell({
       </div>
 
       <nav className="mt-3 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4" aria-label={roleLabel}>
-        {nav.map((item) => {
+        {variant === "admin" ? <AdminNav /> : null}
+        {variant === "admin" ? null : nav.map((item) => {
           const active = isActive(item);
           return (
             <Link

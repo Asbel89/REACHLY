@@ -28,6 +28,8 @@ export interface Profile {
   id: string;
   full_name: string;
   email: string;
+  /** Random unique Ordem de Serviço (OS) number for easy location. */
+  os_number: string;
   phone: string | null;
   whatsapp: string | null;
   location: string | null;

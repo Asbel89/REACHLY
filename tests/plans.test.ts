@@ -18,14 +18,14 @@ describe("REACHLY plans", () => {
     const starter = getPlan("starter")!;
     const premium = getPlan("premium")!;
     const premiumPlus = getPlan("premium_plus")!;
-    expect(starter.priceEur).toBe(5);
-    expect(starter.maxJobCategories).toBe(1);
+    expect(starter.priceEur).toBe(20);
+    expect(starter.maxJobCategories).toBe(2);
     expect(starter.maxApplications).toBe(10);
-    expect(premium.priceEur).toBe(10);
+    expect(premium.priceEur).toBe(30);
     expect(premium.maxJobCategories).toBe(5);
     expect(premium.maxApplications).toBe(55);
     expect(premium.mostPopular).toBe(true);
-    expect(premiumPlus.priceEur).toBe(15);
+    expect(premiumPlus.priceEur).toBe(45);
     expect(premiumPlus.maxJobCategories).toBe(10);
     expect(premiumPlus.maxApplications).toBe(110);
   });

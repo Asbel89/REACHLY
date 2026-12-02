@@ -44,12 +44,17 @@ export default async function DashboardOverviewPage() {
   const { t, locale } = await getI18n();
   const supabase = await createClient();
 
-  const [applicationsResult, historyResult] = await Promise.all([
+  const [applicationsResult, quotaResult, historyResult] = await Promise.all([
     supabase
       .from("applications")
       .select("id, company_name, job_position, status, created_at, submitted_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("application_quotas")
+      .select("total_allowed, total_submitted, total_remaining")
+      .eq("candidate_id", user.id)
+      .maybeSingle(),
     supabase
       .from("application_history")
       .select(
@@ -61,9 +66,12 @@ export default async function DashboardOverviewPage() {
 
   const applications = (applicationsResult.data ?? []) as unknown as OverviewApplication[];
   const history = (historyResult.data ?? []) as unknown as OverviewHistory[];
+  const quota = quotaResult.data as { total_allowed?: number; total_submitted?: number; total_remaining?: number } | null;
 
-  const totalApplications = applications.length;
-  const cvsDistributed = applications.filter((item) => item.submitted_at !== null).length;
+  const submittedFromRows = applications.filter((item) => item.submitted_at !== null).length;
+  const quotaTotalSubmitted = quota?.total_submitted;
+  const totalApplications = Math.max(applications.length, quotaTotalSubmitted ?? 0);
+  const cvsDistributed = quotaTotalSubmitted ?? submittedFromRows;
   const responses = applications.filter(
     (item) => item.status === "response_received" || item.status === "interview_scheduled",
   ).length;

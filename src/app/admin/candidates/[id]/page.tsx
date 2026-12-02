@@ -9,7 +9,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { CandidateCvSummary } from "@/components/admin/candidate-cv-summary";
+import { adminRemoveApplicationFileFormAction } from "@/actions/admin-application-file";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { DetailItem, DetailList } from "@/components/ui/detail-list";
@@ -27,6 +30,8 @@ import {
 } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
+import { buildCandidateCvSummary } from "@/lib/candidate-summary";
+import { getPlan } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Application,
@@ -93,7 +98,7 @@ export default async function AdminCandidateDetailPage({
 
   const profile = data as Profile;
 
-  const [professionalResult, resumeResult, consentResult, applicationResult] =
+  const [professionalResult, resumeResult, consentResult, applicationResult, applicationFileResult] =
     await Promise.all([
       supabase
         .from("professional_profiles")
@@ -116,12 +121,40 @@ export default async function AdminCandidateDetailPage({
         .select("*")
         .eq("user_id", profile.id)
         .order("created_at", { ascending: false }),
+      supabase
+        .from("candidate_application_files")
+        .select("id, file_name, storage_path, created_at, updated_at")
+        .eq("user_id", profile.id)
+        .maybeSingle(),
     ]);
+
+  // REACHLY plans & quota + desired categories (migration 0003; tolerate absence).
+  const [categoriesResult, subscriptionResult, quotaResult] = await Promise.all([
+    supabase.from("candidate_job_categories").select("category").eq("candidate_id", profile.id).order("category", { ascending: true }),
+    supabase.from("candidate_subscriptions").select("plan_id, status, payment_status").eq("candidate_id", profile.id).in("status", ["awaiting_activation", "active", "suspended"]).order("selected_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("application_quotas").select("total_allowed, total_submitted, total_remaining").eq("candidate_id", profile.id).maybeSingle(),
+  ]);
 
   const professional = (professionalResult.data as ProfessionalProfile | null) ?? null;
   const resumes = (resumeResult.data ?? []) as Resume[];
   const consents = (consentResult.data ?? []) as Consent[];
   const applications = (applicationResult.data ?? []) as Application[];
+  const applicationFile = applicationFileResult.data as { id: string; file_name: string; storage_path: string; created_at: string; updated_at: string } | null;
+
+  const jobCategories = ((categoriesResult.data ?? []) as { category: string }[]).map((c) => c.category);
+  const subscription = (subscriptionResult.data ?? null) as { plan_id: string; status: string; payment_status: string } | null;
+  const quota = (quotaResult.data ?? null) as { total_allowed: number; total_submitted: number; total_remaining: number } | null;
+  const plan = subscription?.plan_id ? getPlan(subscription.plan_id) : undefined;
+
+  const cvSummary = buildCandidateCvSummary(profile, professional, resumes, consents, applications, {
+    jobCategories,
+    planName: plan?.name ?? null,
+    planStatus: subscription?.status ?? null,
+    maxJobCategories: plan?.maxJobCategories ?? null,
+    totalAllowed: quota?.total_allowed ?? null,
+    totalSubmitted: quota?.total_submitted ?? null,
+    totalRemaining: quota?.total_remaining ?? null,
+  });
 
   const activeConsent = consents.find((consent) => !consent.withdrawn_at) ?? null;
   const latestConsent = consents[0] ?? null;
@@ -188,6 +221,9 @@ export default async function AdminCandidateDetailPage({
           </div>
         </div>
       )}
+
+      {/* Complete candidate summary to copy/paste into an AI to generate a CV */}
+      <CandidateCvSummary text={cvSummary} />
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <div className="space-y-6">
@@ -281,6 +317,22 @@ export default async function AdminCandidateDetailPage({
 
           <Card>
             <CardHeader title={t("admin.candidateApplications")} />
+            <CardContent className="space-y-4 p-5">
+              {applicationFile ? (
+                <div className="rounded-xl border border-slate-200 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Arquivo de Candidaturas</p>
+                  <p className="mt-1 text-sm font-semibold text-navy-900">{applicationFile.file_name}</p>
+                  <p className="mt-1 text-[11px] text-slate-400">{applicationFile.updated_at || applicationFile.created_at}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a href={`/api/application-file?admin=1&userId=${profile.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })} target="_blank" rel="noreferrer">Abrir PDF</a>
+                    <form action={adminRemoveApplicationFileFormAction}>
+                      <input type="hidden" name="candidateId" value={profile.id} />
+                      <Button type="submit" variant="danger" size="sm">Remover PDF (somente admin)</Button>
+                    </form>
+                  </div>
+                </div>
+              ) : null}
+            </CardContent>
             <CardContent className="p-0">
               {applications.length === 0 ? (
                 <div className="p-5">

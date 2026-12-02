@@ -15,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: dict.meta.title,
     description: dict.meta.description,
     applicationName: "Reachly",
+    icons: { icon: "/icon-logo.jpg", apple: "/icon-logo.jpg", shortcut: "/icon-logo.jpg" },
     keywords: [
       "CV Ireland",
       "curriculo Irlanda",

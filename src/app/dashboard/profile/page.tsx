@@ -16,6 +16,7 @@ import {
 } from "@/lib/constants";
 import { formatDate } from "@/lib/i18n";
 import { getI18n } from "@/lib/i18n/server";
+import { formatOsNumber } from "@/lib/os";
 import { createClient } from "@/lib/supabase/server";
 import type { ProfessionalProfile } from "@/types/db";
 
@@ -48,7 +49,7 @@ export default async function ProfilePage() {
   }
 
   const supabase = await createClient();
-  const [professionalResult, consent, resumeResult] = await Promise.all([
+  const [professionalResult, consent, resumeResult, subscriptionResult] = await Promise.all([
     supabase
       .from("professional_profiles")
       .select("*")
@@ -61,10 +62,19 @@ export default async function ProfilePage() {
       .eq("user_id", user.id)
       .eq("is_current", true)
       .maybeSingle(),
+    supabase
+      .from("candidate_subscriptions")
+      .select("applications_completed, plan_id, status")
+      .eq("candidate_id", user.id)
+      .in("status", ["awaiting_activation", "active", "suspended"])
+      .order("selected_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const professional = (professionalResult.data as ProfessionalProfile | null) ?? null;
   const resume = resumeResult.data;
+  const subscription = subscriptionResult.data as { applications_completed?: boolean; plan_id?: string; status?: string } | null;
 
   function optionLabel(
     options: readonly { value: string; labelKey: string }[],
@@ -115,15 +125,25 @@ export default async function ProfilePage() {
             <CardHeader
               title={t("dashboard.personalSection")}
               action={
-                <Badge
-                  variant={profile.profile_status === "submitted" ? "green" : "amber"}
-                >
-                  {t(`options.profileStatus.${profile.profile_status}`)}
-                </Badge>
+                <>
+                  <Badge
+                    variant={profile.profile_status === "submitted" ? "green" : "amber"}
+                  >
+                    {t(`options.profileStatus.${profile.profile_status}`)}
+                  </Badge>
+                  {subscription?.applications_completed ? (
+                    <Badge variant="green">Quantidade comprada de candidaturas enviada</Badge>
+                  ) : null}
+                </>
               }
             />
             <CardContent>
               <DetailList>
+                <DetailItem
+                  label="OS (Ordem de Serviço)"
+                  value={formatOsNumber(profile.os_number)}
+                  notProvided={t("common.notAvailable")}
+                />
                 <DetailItem
                   label={t("onboarding.fullName")}
                   value={profile.full_name}

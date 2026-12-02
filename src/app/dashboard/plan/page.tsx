@@ -22,7 +22,7 @@ export default async function MyPlanPage() {
 
   const { data: sub } = await supabase
     .from("candidate_subscriptions")
-    .select("plan_id, status, payment_status, selected_at, activated_at, expires_at")
+    .select("plan_id, status, payment_status, selected_at, activated_at, expires_at, applications_completed")
     .eq("candidate_id", user.id)
     .in("status", ["awaiting_activation", "active", "suspended", "expired", "cancelled"])
     .order("selected_at", { ascending: false })
@@ -88,6 +88,7 @@ export default async function MyPlanPage() {
                   <div><dt className="text-slate-500">Applications submitted</dt><dd className="font-semibold text-navy-900">{totalSubmitted} / {totalAllowed}</dd></div>
                   <div><dt className="text-slate-500">Applications remaining</dt><dd className="font-semibold text-navy-900">{totalRemaining}</dd></div>
                   <div><dt className="text-slate-500">Plan status</dt><dd className="font-semibold text-navy-900">{sub?.status ?? "—"}{sub?.payment_status ? ` · ${sub.payment_status}` : ""}</dd></div>
+                  <div><dt className="text-slate-500">Quantidade comprada enviada</dt><dd className="font-semibold text-navy-900">{sub?.applications_completed ? "Sim" : "Não"}</dd></div>
                 </dl>
                 <div>
                   <div className="mb-1 flex justify-between text-xs text-slate-500"><span>Applications used</span><span>{totalSubmitted} / {totalAllowed}</span></div>

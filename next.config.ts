@@ -34,7 +34,7 @@ function buildCsp(): string {
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'none'",
-    "form-action 'self' https://buy.stripe.com https://checkout.stripe.com",
+    "form-action 'self' https://wa.me https://api.whatsapp.com",
     `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",

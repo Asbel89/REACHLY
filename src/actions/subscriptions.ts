@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, getMyProfile } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import {
   categoryLimitMessage,
@@ -11,8 +11,8 @@ import {
   getPlan,
   isPlanId,
 } from "@/lib/plans";
-import { paymentActivationEnabled } from "@/lib/plans-server";
 import { createClient } from "@/lib/supabase/server";
+import { buildWhatsAppPlanUrl, getWhatsAppNumber } from "@/lib/whatsapp";
 
 export interface SubscriptionActionResult {
   error?: string;
@@ -70,12 +70,23 @@ export async function selectPlanFormAction(formData: FormData): Promise<void> {
   const result = await selectPlanAction(formData);
   if (result.error) redirect(`/pricing?error=${encodeURIComponent(result.error)}`);
 
-  // On plan selection: save plan, then go to the Stripe Payment Link (when payment is active).
-  if (paymentActivationEnabled()) {
-    const link = getPlan(result.planId ?? "")?.stripePaymentLink;
-    if (link) redirect(link);
+  // On plan selection: save plan, then send the user to WhatsApp with the
+  // chosen plan + Ordem de Serviço (OS) number. NOT Stripe / no payment redirect.
+  const plan = getPlan(result.planId ?? "");
+  const whatsappNumber = getWhatsAppNumber();
+  if (whatsappNumber && plan) {
+    const profile = await getMyProfile();
+    redirect(
+      buildWhatsAppPlanUrl({
+        number: whatsappNumber,
+        plan,
+        osNumber: profile?.os_number ?? null,
+        userName: profile?.full_name ?? null,
+        userEmail: profile?.email ?? null,
+      }),
+    );
   }
-  // Step 4 confirmation (when payment not active / no link).
+  // Step 4 confirmation (when WhatsApp is not configured).
   redirect("/pricing/confirm");
 }
 

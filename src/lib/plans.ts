@@ -15,8 +15,6 @@ export interface PlanDef {
   maxJobCategories: number;
   maxApplications: number;
   mostPopular?: boolean;
-  /** Stripe Payment Link (public buy.stripe.com). Redirected to on plan selection. */
-  stripePaymentLink?: string;
   features: string[];
 }
 
@@ -65,12 +63,11 @@ export const PLANS: PlanDef[] = [
   {
     id: "starter",
     name: "STARTER",
-    priceEur: 5,
-    stripePaymentLink: "https://buy.stripe.com/test_fZudR9fXU5pM9Ig7TW2sM00",
-    maxJobCategories: 1,
+    priceEur: 20,
+    maxJobCategories: 2,
     maxApplications: 10,
     features: [
-      "Maximum 1 selected job category.",
+      "Maximum 2 selected job categories.",
       "Maximum 10 applications.",
       ...BASE_FEATURES,
     ],
@@ -78,8 +75,7 @@ export const PLANS: PlanDef[] = [
   {
     id: "premium",
     name: "PREMIUM",
-    priceEur: 10,
-    stripePaymentLink: "https://buy.stripe.com/test_6oUeVd3b8cSe4nW4HK2sM01",
+    priceEur: 30,
     maxJobCategories: 5,
     maxApplications: 55,
     mostPopular: true,
@@ -92,8 +88,7 @@ export const PLANS: PlanDef[] = [
   {
     id: "premium_plus",
     name: "PREMIUM+",
-    priceEur: 15,
-    stripePaymentLink: "https://buy.stripe.com/test_bJe00j130f0mdYw3DG2sM02",
+    priceEur: 45,
     maxJobCategories: 10,
     maxApplications: 110,
     features: [
