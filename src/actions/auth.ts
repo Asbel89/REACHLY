@@ -103,9 +103,8 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
 
   if (!parsed.success) return { error: firstError(parsed.error) };
 
-  const baseUrl = await siteUrl();
-
   try {
+    const baseUrl = await siteUrl();
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email.toLowerCase(),

@@ -25,9 +25,31 @@ export function requireSupabaseConfig() {
   return config;
 }
 
+function isLocalOrigin(origin: string) {
+  try {
+    const { hostname } = new URL(origin);
+    return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+  } catch {
+    return true;
+  }
+}
+
 export function getSiteUrl(fallbackOrigin?: string | null) {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const fallback = fallbackOrigin?.trim();
+  const production = process.env.NODE_ENV === "production";
+
+  if (configured && (!production || !isLocalOrigin(configured))) return configured.replace(/\/$/, "");
+  if (fallback && (!production || !isLocalOrigin(fallback))) return fallback.replace(/\/$/, "");
+
+  if (production) {
+    const vercelProduction = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+    const vercelUrl = process.env.VERCEL_URL?.trim();
+    if (vercelProduction) return `https://${vercelProduction}`.replace(/\/$/, "");
+    if (vercelUrl) return `https://${vercelUrl}`.replace(/\/$/, "");
+  }
+
   if (configured) return configured.replace(/\/$/, "");
-  if (fallbackOrigin) return fallbackOrigin.replace(/\/$/, "");
+  if (fallback) return fallback.replace(/\/$/, "");
   return "http://localhost:3000";
 }
