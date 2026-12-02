@@ -5,10 +5,23 @@ import { useEffect, useRef } from "react";
 const VIDEO_SRC = "/como%20funciona/REACHLY%20FILM.mp4";
 const VIDEO_VOLUME = 0.35;
 
-function playVideo(video: HTMLVideoElement) {
+async function playVideo(video: HTMLVideoElement) {
   video.volume = VIDEO_VOLUME;
+
+  try {
+    await video.play();
+  } catch {
+    // Browsers can block unmuted autoplay. Start muted, then unmute without pausing.
+    video.muted = true;
+    try {
+      await video.play();
+    } catch {
+      return;
+    }
+  }
+
   video.muted = false;
-  void video.play().catch(() => undefined);
+  video.volume = VIDEO_VOLUME;
 }
 
 export function ReachlyFilm() {
@@ -19,7 +32,7 @@ export function ReachlyFilm() {
     if (!video) return;
 
     video.loop = true;
-    playVideo(video);
+    void playVideo(video);
   }, []);
 
   return (
@@ -30,15 +43,10 @@ export function ReachlyFilm() {
       className="h-full w-full"
       disablePictureInPicture
       loop
-      muted={false}
-      onCanPlay={(event) => playVideo(event.currentTarget)}
+      muted
+      onCanPlay={(event) => void playVideo(event.currentTarget)}
       onPause={(event) => {
-        if (!event.currentTarget.ended) playVideo(event.currentTarget);
-      }}
-      onVolumeChange={(event) => {
-        const video = event.currentTarget;
-        if (video.volume !== VIDEO_VOLUME) video.volume = VIDEO_VOLUME;
-        if (video.muted) video.muted = false;
+        if (!event.currentTarget.ended) void playVideo(event.currentTarget);
       }}
       playsInline
       preload="auto"
