@@ -151,6 +151,17 @@ export default async function HomePage() {
                 </li>
               ))}
             </ol>
+
+            <div className="mt-8 aspect-video overflow-hidden rounded-2xl border border-slate-200 bg-navy-900 shadow-card">
+              <video
+                aria-label="REACHLY FILM"
+                className="h-full w-full"
+                controls
+                playsInline
+                preload="metadata"
+                src="/como%20funciona/REACHLY%20FILM.mp4"
+              />
+            </div>
           </div>
         </section>
 
