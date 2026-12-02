@@ -141,6 +141,7 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
     if (typeof error === "object" && error !== null && "digest" in error) {
       throw error;
     }
+    console.error("[auth] register threw", error instanceof Error ? error.message : error);
     return { error: t("auth.genericError") };
   }
 }
