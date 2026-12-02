@@ -30,6 +30,15 @@ coverage
 # supabase cli
 supabase/.temp
 
+# rendered video artifacts (do not commit)
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.wmv
+*.m4v
+
 # misc
 .DS_Store
 *.pem

@@ -1,3 +1,4 @@
-# Keep environment templates LF-only across Windows, macOS, and Linux.
+# Keep environment templates and Git metadata LF-only across platforms.
 .gitattributes text eol=lf
+.gitignore text eol=lf
 .env.example text eol=lf
