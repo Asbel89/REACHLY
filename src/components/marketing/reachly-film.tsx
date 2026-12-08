@@ -7,21 +7,22 @@ const VIDEO_VOLUME = 0.35;
 
 async function playVideo(video: HTMLVideoElement) {
   video.volume = VIDEO_VOLUME;
+  video.muted = false;
+
+  try {
+    await video.play();
+    return;
+  } catch {
+    // Browsers often block unmuted autoplay; retry without sound.
+  }
+
+  video.muted = true;
 
   try {
     await video.play();
   } catch {
-    // Browsers can block unmuted autoplay. Start muted, then unmute without pausing.
-    video.muted = true;
-    try {
-      await video.play();
-    } catch {
-      return;
-    }
+    // Browsers may require a user gesture. Leave the video ready to start.
   }
-
-  video.muted = false;
-  video.volume = VIDEO_VOLUME;
 }
 
 export function ReachlyFilm() {
@@ -45,9 +46,6 @@ export function ReachlyFilm() {
       loop
       muted
       onCanPlay={(event) => void playVideo(event.currentTarget)}
-      onPause={(event) => {
-        if (!event.currentTarget.ended) void playVideo(event.currentTarget);
-      }}
       playsInline
       preload="auto"
       src={VIDEO_SRC}
