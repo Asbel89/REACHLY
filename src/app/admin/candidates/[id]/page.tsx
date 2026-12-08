@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 
 import { CandidateCvSummary } from "@/components/admin/candidate-cv-summary";
+import { AdminResumeUploader, type AdminResumeFile } from "@/components/admin/admin-resume-uploader";
 import { adminRemoveApplicationFileFormAction } from "@/actions/admin-application-file";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -98,7 +99,7 @@ export default async function AdminCandidateDetailPage({
 
   const profile = data as Profile;
 
-  const [professionalResult, resumeResult, consentResult, applicationResult, applicationFileResult] =
+  const [professionalResult, resumeResult, consentResult, applicationResult, applicationFileResult, adminResumeResult] =
     await Promise.all([
       supabase
         .from("professional_profiles")
@@ -126,6 +127,11 @@ export default async function AdminCandidateDetailPage({
         .select("id, file_name, storage_path, created_at, updated_at")
         .eq("user_id", profile.id)
         .maybeSingle(),
+      supabase
+        .from("user_resume_files")
+        .select("id, file_name, file_size, created_at, updated_at")
+        .eq("user_id", profile.id)
+        .order("created_at", { ascending: false }),
     ]);
 
   // REACHLY plans & quota + desired categories (migration 0003; tolerate absence).
@@ -140,6 +146,7 @@ export default async function AdminCandidateDetailPage({
   const consents = (consentResult.data ?? []) as Consent[];
   const applications = (applicationResult.data ?? []) as Application[];
   const applicationFile = applicationFileResult.data as { id: string; file_name: string; storage_path: string; created_at: string; updated_at: string } | null;
+  const adminResumes = (adminResumeResult.data ?? []) as (AdminResumeFile & { updated_at?: string })[];
 
   const jobCategories = ((categoriesResult.data ?? []) as { category: string }[]).map((c) => c.category);
   const subscription = (subscriptionResult.data ?? null) as { plan_id: string; status: string; payment_status: string } | null;
@@ -510,6 +517,17 @@ export default async function AdminCandidateDetailPage({
                   ))}
                 </ul>
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader
+              title="Currículos enviados pela administração"
+              description="Anexe um ou vários PDFs. Eles aparecem na aba Currículos do usuário."
+              action={adminResumes.length > 0 ? <Badge variant="outline">{adminResumes.length}</Badge> : null}
+            />
+            <CardContent>
+              <AdminResumeUploader candidateId={profile.id} files={adminResumes} locale={locale} />
             </CardContent>
           </Card>
         </div>

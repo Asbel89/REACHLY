@@ -4,7 +4,7 @@ update public.plans
 set price_eur = 20,
     max_job_categories = 2
 where id = 'starter';
-
+]
 update public.plans
 set price_eur = 30
 where id = 'premium';

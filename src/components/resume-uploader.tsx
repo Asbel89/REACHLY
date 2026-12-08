@@ -91,8 +91,7 @@ export function ResumeUploader({
           <div className="mt-3 flex flex-wrap gap-2">
             <a
               href={`/api/resumes/${resume.id}`}
-              target="_blank"
-              rel="noreferrer"
+              download
               className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {t("onboarding.viewFile")}
