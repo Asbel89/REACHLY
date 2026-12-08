@@ -56,10 +56,37 @@ export const isCurrentUserAdmin = cache(async (): Promise<boolean> => {
   return isAdmin(supabase, user.id);
 });
 
+/**
+ * Returns true if the current session has reached AAL2 (e.g. MFA/TOTP verified).
+ * Fails closed. Used when REQUIRE_ADMIN_MFA is enabled.
+ */
+export const isSessionMfaVerified = cache(async (): Promise<boolean> => {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error || !data) return false;
+    return data.currentLevel === "aal2";
+  } catch {
+    return false;
+  }
+});
+
+/** Admin MFA enforcement flag (server-only, default OFF until Supabase MFA is enrolled). */
+export function requireAdminMfa(): boolean {
+  return process.env.REQUIRE_ADMIN_MFA === "true";
+}
+
 export async function requireAdmin(): Promise<User> {
   const user = await requireUser();
   const admin = await isCurrentUserAdmin();
   if (!admin) redirect("/dashboard");
+
+  // Optional hardening: require AAL2 for admins. Enable REQUIRE_ADMIN_MFA=true
+  // ONLY after Supabase MFA (TOTP) is enabled + admins are enrolled.
+  if (requireAdminMfa() && !(await isSessionMfaVerified())) {
+    redirect("/dashboard");
+  }
+
   return user;
 }
 

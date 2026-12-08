@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { getCurrentUser, isAdmin } from "@/lib/auth";
+import { getCurrentUser, isAdmin, isSessionMfaVerified, requireAdminMfa } from "@/lib/auth";
 import { SUBMITTED_STATUSES, type ApplicationStatus } from "@/lib/constants";
 import { getI18n } from "@/lib/i18n/server";
 import { formatOsNumber, normalizeOsNumber } from "@/lib/os";
@@ -20,6 +20,8 @@ async function adminCtx() {
   if (!user) return { error: t("errors.unauthorized"), t } as const;
   const supabase = await createClient();
   if (!(await isAdmin(supabase, user.id))) return { error: t("errors.forbidden"), t } as const;
+  // Optional admin MFA: require AAL2 for administrative actions.
+  if (requireAdminMfa() && !(await isSessionMfaVerified())) return { error: t("errors.forbidden"), t } as const;
   return { user, supabase, t } as const;
 }
 

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { getActiveConsent, getCurrentUser, isAdmin } from "@/lib/auth";
+import { getActiveConsent, getCurrentUser, isAdmin, isSessionMfaVerified, requireAdminMfa } from "@/lib/auth";
 import {
   canTransition,
   isApplicationStatus,
@@ -27,6 +27,11 @@ async function adminContext() {
 
   const supabase = await createClient();
   if (!(await isAdmin(supabase, user.id))) {
+    return { error: t("errors.forbidden"), t } as const;
+  }
+
+  // Optional admin MFA: require AAL2 for administrative actions.
+  if (requireAdminMfa() && !(await isSessionMfaVerified())) {
     return { error: t("errors.forbidden"), t } as const;
   }
 

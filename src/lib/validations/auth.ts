@@ -8,8 +8,13 @@ export function createLoginSchema(t: Translator) {
       .string()
       .trim()
       .min(1, t("validation.required"))
+      // Bound input size to avoid pathological validation costs (DoS) on untrusted input.
+      .max(254, t("validation.maxLength", { max: 254 }))
       .email(t("validation.email")),
-    password: z.string().min(1, t("validation.required")),
+    password: z
+      .string()
+      .min(1, t("validation.required"))
+      .max(72, t("validation.maxLength", { max: 72 })),
   });
 }
 

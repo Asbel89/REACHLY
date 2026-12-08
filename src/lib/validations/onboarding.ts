@@ -19,7 +19,7 @@ const EIRCODE_PATTERN = /^[A-Za-z]\d{2}\s?[A-Za-z0-9]{4}$/;
 
 function enumSchema<T extends readonly [string, ...string[]]>(values: T, t: Translator) {
   return z.enum(values, {
-    errorMap: () => ({ message: t("validation.invalidOption") }),
+    error: () => t("validation.invalidOption"),
   });
 }
 

@@ -1,10 +1,14 @@
-import { requireUser, isAdmin } from "@/lib/auth";
+import { isAdmin, getCurrentUser } from "@/lib/auth";
+import { safeFileName } from "@/lib/pdf";
 import { createClient } from "@/lib/supabase/server";
 
 const BUCKET = "application-files";
 
 export async function GET(request: Request): Promise<Response> {
-  const user = await requireUser();
+  // API route handlers must return 401 (not a login redirect) for unauthenticated calls.
+  const user = await getCurrentUser();
+  if (!user) return new Response("Unauthorized", { status: 401 });
+
   const supabase = await createClient();
   const url = new URL(request.url);
 
@@ -13,7 +17,7 @@ export async function GET(request: Request): Promise<Response> {
 
   let targetUserId = user.id;
 
-  // Only admin can view another user's file.
+  // Only admin can view another user's file. `adminFlag` is NOT a grant; re-check server-side.
   if (requestedUserId || adminFlag) {
     if (!(await isAdmin(supabase, user.id))) return new Response("Forbidden", { status: 403 });
     targetUserId = requestedUserId ?? user.id;
@@ -32,13 +36,17 @@ export async function GET(request: Request): Promise<Response> {
   if (error || !data) return new Response("Not found", { status: 404 });
 
   const arrayBuffer = await data.arrayBuffer();
-  const safeName = row.file_name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const safeName = safeFileName(row.file_name, "candidaturas.pdf");
 
   return new Response(arrayBuffer, {
     headers: {
-      "Content-Type": row.mime_type || "application/pdf",
-      "Content-Disposition": `inline; filename="${safeName}"`,
+      // CVs are sensitive PDFs: always force download, never render inline. Never sniff types.
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="${safeName}"`,
       "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "Cross-Origin-Resource-Policy": "same-origin",
     },
   });
 }

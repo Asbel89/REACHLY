@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getActiveConsent, getCurrentUser } from "@/lib/auth";
 import { CONSENT_TYPE_DATA_PROCESSING, POLICY_VERSION } from "@/lib/constants";
 import { getI18n } from "@/lib/i18n/server";
+import { rateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { createContactSchema } from "@/lib/validations/settings";
 import { createUpdatePasswordSchema } from "@/lib/validations/auth";
@@ -73,7 +74,25 @@ export async function changePasswordAction(formData: FormData): Promise<Settings
     return { error: parsed.error.issues[0]?.message ?? t("validation.required") };
   }
 
+  // Re-authentication for a sensitive operation: require the current password.
+  const currentPassword = String(formData.get("currentPassword") ?? "");
+  if (!currentPassword) return { error: t("settings.currentPasswordRequired") };
+
   const supabase = await createClient();
+
+  // Rate-limit password-change attempts per user.
+  const pwChangeLimit = rateLimit(`change-password:${user.id}`, 5, 15 * 60 * 1000);
+  if (!pwChangeLimit.ok) return { error: t("errors.rateLimited") };
+
+  // Verify the current password against Supabase Auth before changing it.
+  const { error: reauthError } = await supabase.auth.signInWithPassword({
+    email: user.email ?? "",
+    password: currentPassword,
+  });
+  if (reauthError) {
+    return { error: t("settings.currentPasswordInvalid") };
+  }
+
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
 
   if (error) {

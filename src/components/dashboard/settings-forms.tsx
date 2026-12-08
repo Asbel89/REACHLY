@@ -140,6 +140,15 @@ export function PasswordSettingsForm() {
       {feedback.success && <Alert variant="success">{feedback.success}</Alert>}
 
       <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("settings.currentPassword")} htmlFor="settings-currentPassword">
+          <PasswordInput
+            id="settings-currentPassword"
+            name="currentPassword"
+            autoComplete="current-password"
+            required
+          />
+        </Field>
+        <div className="hidden sm:block" />
         <Field label={t("settings.newPassword")} htmlFor="settings-password">
           <PasswordInput
             id="settings-password"

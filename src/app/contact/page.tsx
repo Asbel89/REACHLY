@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ContactPage() {
   const { t, dictionary } = await getI18n();
-  const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "hello@reachly.ie";
+  const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "reachlyiesupport@gmail.com";
   const faq = dictionary.legal.contactFaq;
 
   return (

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
 import { createTranslator, getMessages, type Translator } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n/server";
+import { clientIpFromHeaders, rateLimit, rateLimitBoth, resetRateLimit } from "@/lib/rate-limit";
 import { getSiteUrl } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { safeRedirectPath } from "@/lib/utils";
@@ -47,10 +48,22 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
 
   const nextPath = safeRedirectPath(formData.get("next"), "/dashboard");
 
+  // Brute-force / credential-stuffing protection (app-level defense-in-depth;
+  // Supabase Auth has its own server-side limits too). Per-email + per-IP.
+  const email = parsed.data.email.toLowerCase();
+  const ip = clientIpFromHeaders(await headers());
+  const subjectKey = `login:${email}`;
+  const loginLimit = rateLimitBoth(subjectKey, `login:${ip}`, {
+    subjectLimit: 5,
+    ipLimit: 30,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!loginLimit.ok) return { error: t("errors.rateLimited") };
+
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signInWithPassword({
-      email: parsed.data.email.toLowerCase(),
+      email,
       password: parsed.data.password,
     });
 
@@ -67,6 +80,9 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
       }
       return { error: t("auth.invalidCredentials") };
     }
+
+    // Successful authentication clears the failed-attempt counter.
+    resetRateLimit(subjectKey);
 
     if (await isAdmin(supabase, data.user.id)) {
       redirect("/admin");
@@ -103,11 +119,21 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
 
   if (!parsed.success) return { error: firstError(parsed.error) };
 
+  // Limit automated signups / email bombing. Per-IP + per-email.
+  const regIp = clientIpFromHeaders(await headers());
+  const regEmail = parsed.data.email.toLowerCase();
+  const regLimit = rateLimitBoth(`register:${regEmail}`, `register:${regIp}`, {
+    subjectLimit: 3,
+    ipLimit: 10,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (!regLimit.ok) return { error: t("errors.rateLimited") };
+
   try {
     const baseUrl = await siteUrl();
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signUp({
-      email: parsed.data.email.toLowerCase(),
+      email: regEmail,
       password: parsed.data.password,
       options: {
         data: { full_name: parsed.data.fullName },
@@ -150,11 +176,20 @@ export async function forgotPasswordAction(formData: FormData): Promise<AuthActi
   const parsed = createForgotPasswordSchema(t).safeParse({ email: formData.get("email") });
   if (!parsed.success) return { error: firstError(parsed.error) };
 
+  // Limit reset-email bombing + enumeration probing. Still respond identically (anti-enumeration).
+  const resetEmail = parsed.data.email.toLowerCase();
+  const resetIp = clientIpFromHeaders(await headers());
+  rateLimitBoth(`reset:${resetEmail}`, `reset:${resetIp}`, {
+    subjectLimit: 3,
+    ipLimit: 10,
+    windowMs: 60 * 60 * 1000,
+  });
+
   const baseUrl = await siteUrl();
 
   try {
     const supabase = await createClient();
-    await supabase.auth.resetPasswordForEmail(parsed.data.email.toLowerCase(), {
+    await supabase.auth.resetPasswordForEmail(resetEmail, {
       redirectTo: `${baseUrl}/auth/callback?next=/update-password`,
     });
   } catch {
@@ -179,6 +214,10 @@ export async function updatePasswordAction(formData: FormData): Promise<AuthActi
     } = await supabase.auth.getUser();
 
     if (!user) return { error: t("auth.invalidResetLink") };
+
+    // Limit password-update attempts for a single session.
+    const pwLimit = rateLimit(`update-password:${user.id}`, 5, 15 * 60 * 1000);
+    if (!pwLimit.ok) return { error: t("errors.rateLimited") };
 
     const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
     if (error) {

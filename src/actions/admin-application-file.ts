@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 
-import { getCurrentUser, isAdmin } from "@/lib/auth";
+import { getCurrentUser, isAdmin, isSessionMfaVerified, requireAdminMfa } from "@/lib/auth";
 import { normalizeOsNumber } from "@/lib/os";
+import { validatePdfFile } from "@/lib/pdf";
 import { createClient } from "@/lib/supabase/server";
 
 const BUCKET = "application-files";
@@ -19,6 +20,8 @@ async function adminCtx() {
   if (!user) return { error: "Unauthorized" } as const;
   const supabase = await createClient();
   if (!(await isAdmin(supabase, user.id))) return { error: "Forbidden" } as const;
+  // Optional admin MFA: require AAL2 for administrative actions.
+  if (requireAdminMfa() && !(await isSessionMfaVerified())) return { error: "Forbidden" } as const;
   return { user, supabase } as const;
 }
 
@@ -53,9 +56,20 @@ export async function adminUploadApplicationFileAction(formData: FormData): Prom
     return { error: "Selecione um arquivo PDF, marque applicationsCompleted ou preencha applicationsSent." };
   }
   if (file instanceof File) {
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) return { error: "Apenas PDF." };
-    if (file.size <= 0) return { error: "Arquivo vazio." };
-    if (file.size > MAX_BYTES) return { error: "PDF até 5 MB." };
+    // Security: require PDF extension AND declared MIME AND %PDF- magic bytes,
+    // not just one signal. Reject empty / oversized / malformed PDFs.
+    const pdfCheck = await validatePdfFile(file, { maxBytes: MAX_BYTES });
+    if (!pdfCheck.ok) {
+      const messages: Record<string, string> = {
+        not_pdf_extension: "Apenas PDF.",
+        not_pdf_mime: "Apenas PDF.",
+        not_pdf_magic: "Arquivo PDF inválido (assinatura não reconhecida).",
+        empty: "Arquivo vazio.",
+        too_large: "PDF até 5 MB.",
+        not_a_file: "Arquivo inválido.",
+      };
+      return { error: messages[pdfCheck.reason] ?? "Apenas PDF." };
+    }
   }
 
   let candidateId = candidateIdRaw;
@@ -150,7 +164,8 @@ export async function adminUploadApplicationFileAction(formData: FormData): Prom
     .eq("user_id", candidateId)
     .maybeSingle();
 
-  const storagePath = `${candidateId}/${Date.now()}-${safeFileName(pdfFile.name)}`;
+  // Randomized, unguessable object name; original name kept only for display.
+  const storagePath = `${candidateId}/${crypto.randomUUID()}.pdf`;
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET)

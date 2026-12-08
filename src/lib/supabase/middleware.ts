@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { buildCsp, generateNonce } from "@/lib/security";
+
 import { getSupabaseConfig } from "./config";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/admin"];
@@ -12,20 +14,41 @@ function isProtected(pathname: string) {
   );
 }
 
-function redirectWithCookies(request: NextRequest, source: NextResponse, pathname: string, search = "") {
+function redirectWithCookies(
+  request: NextRequest,
+  source: NextResponse,
+  pathname: string,
+  search = "",
+  csp?: string,
+) {
   const target = request.nextUrl.clone();
   target.pathname = pathname;
   target.search = search;
   const redirectResponse = NextResponse.redirect(target);
   source.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+  if (csp) redirectResponse.headers.set("Content-Security-Policy", csp);
   return redirectResponse;
+}
+
+function applySecurityHeaders(response: NextResponse, csp: string) {
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
 }
 
 export async function updateSession(request: NextRequest) {
   const { url, anonKey, configured } = getSupabaseConfig();
+  const isProd = process.env.NODE_ENV === "production";
+
+  // Per-request CSP nonce. Next.js reads `x-nonce` + `Content-Security-Policy`.
+  const nonce = generateNonce();
+  const csp = buildCsp({ nonce, supabaseUrl: url, isProd });
+
+  // Always attach nonce + CSP to the request so Next can stamp its own scripts.
+  request.headers.set("x-nonce", nonce);
+  request.headers.set("Content-Security-Policy", csp);
 
   if (!configured) {
-    return NextResponse.next({ request });
+    return applySecurityHeaders(NextResponse.next({ request }), csp);
   }
 
   let response = NextResponse.next({ request });
@@ -41,10 +64,21 @@ export async function updateSession(request: NextRequest) {
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, {
             ...options,
-            secure: process.env.NODE_ENV === "production",
+            // Security hardening: session cookies are httpOnly + secure + SameSite.
+            httpOnly: true,
+            secure: isProd,
+            sameSite: "lax",
+            path: "/",
           });
         });
       },
+    },
+    // Security hardening: force secure cookie defaults.
+    cookieOptions: {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: "lax",
+      path: "/",
     },
   });
 
@@ -60,12 +94,13 @@ export async function updateSession(request: NextRequest) {
       response,
       "/login",
       `?next=${encodeURIComponent(`${pathname}${search}`)}`,
+      csp,
     );
   }
 
   if (user && AUTH_PAGES.includes(pathname)) {
-    return redirectWithCookies(request, response, "/dashboard");
+    return redirectWithCookies(request, response, "/dashboard", "", csp);
   }
 
-  return response;
+  return applySecurityHeaders(response, csp);
 }
